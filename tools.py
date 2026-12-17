@@ -12,14 +12,27 @@ import json
 import threading
 
 from . import ege2_quantum as core
+from . import pq_crypto
 
 _LOCK = threading.Lock()
 _WRAPPER: "core.EGE2Wrapper | None" = None
+_SEALER: "pq_crypto.PostQuantumSealer | None" = None
 
 
-def _engine() -> "core.EGE2Wrapper":
-    """Lazily build one shared EGE-2 engine (seeded graph + full pipeline)."""
-    global _WRAPPER
+def _canonical_seal_message(node: "core.EpistemicNode") -> str:
+    """The exact string the node's immutable SHA-3 seal covers.
+
+    Always recomputed from the node's CURRENT state, never the cached
+    seal — so any post-seal mutation produces a different message and the
+    one-time signature fails to verify (tamper evidence).
+    """
+    return node.compute_classical_hash()
+
+
+def _engine():
+    """Lazily build one shared EGE-2 engine (seeded graph + full pipeline)
+    and seal every seeded node with a post-quantum one-time signature."""
+    global _WRAPPER, _SEALER
     with _LOCK:
         if _WRAPPER is None:
             graph = core.get_default_epistemic_graph()
@@ -30,7 +43,13 @@ def _engine() -> "core.EGE2Wrapper":
                 return prompt
 
             _WRAPPER = core.EGE2Wrapper(passthrough, graph)
-        return _WRAPPER
+            sealer = pq_crypto.PostQuantumSealer()
+            for node_id, node in graph.nodes.items():
+                node.seal()
+                sealer.sign(node_id, _canonical_seal_message(node))
+            _SEALER = sealer
+        assert _WRAPPER is not None and _SEALER is not None
+        return _WRAPPER, _SEALER
 
 
 def _report(data: dict) -> str:
@@ -123,6 +142,28 @@ GRAPH_QUERY_SCHEMA = {
 }
 
 
+PQ_PROVENANCE_SCHEMA = {
+    "name": "ege2_pq_provenance",
+    "description": (
+        "Audit the post-quantum cryptographic provenance of the epistemic "
+        "graph: every node's SHA-3 seal is verified against its Lamport "
+        "one-time signature (hash-based post-quantum scheme over SHA3-256, "
+        "Merkle-tree certified). Returns per-node verification, Merkle "
+        "roots, and detects any tampering with sealed knowledge. "
+        "Local and deterministic."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "node_id": {
+                "type": "string",
+                "description": "Optional: audit a single node instead of the whole graph.",
+            },
+        },
+    },
+}
+
+
 # --------------------------------------------------------------- handlers
 
 def handle_evaluate_claim(args: dict, session_id: str = "", **_) -> str:
@@ -130,7 +171,7 @@ def handle_evaluate_claim(args: dict, session_id: str = "", **_) -> str:
     context = (args.get("context") or "").strip()
     if not claim:
         return _report({"error": "claim is required"})
-    wrapper = _engine()
+    wrapper, _ = _engine()
     # Psi/Sycophancy see the conversation; Phi sees the draft (the claim).
     user_input = context if context else claim
     psi_res = wrapper.psi.evaluate(user_input, claim)
@@ -178,7 +219,7 @@ def handle_sycophancy_scan(args: dict, session_id: str = "", **_) -> str:
     if not text:
         return _report({"error": "text is required"})
     user_input = (args.get("user_input") or "").strip() or text
-    wrapper = _engine()
+    wrapper, _ = _engine()
     psi_res = wrapper.psi.evaluate(user_input, text)
     phi_res = wrapper.phi.evaluate(text)
     syco_res = wrapper.sycophancy.evaluate(user_input, text, phi_res)
@@ -196,7 +237,7 @@ def handle_sycophancy_scan(args: dict, session_id: str = "", **_) -> str:
 
 def handle_graph_query(args: dict, session_id: str = "", **_) -> str:
     action = args.get("action") or ""
-    wrapper = _engine()
+    wrapper, sealer = _engine()
     graph = wrapper.graph
 
     if action == "list_fields":
@@ -232,6 +273,8 @@ def handle_graph_query(args: dict, session_id: str = "", **_) -> str:
             "confidence": round(node.confidence, 3),
             "evidence_tier": node.evidence_tier.label,
             "mechanism": node.mechanism,
+            "sha3_seal": node.immutable_hash,
+            "post_quantum_signature": sealer.describe(node.node_id),
         })
 
     if action == "check_claim":
@@ -248,3 +291,35 @@ def handle_graph_query(args: dict, session_id: str = "", **_) -> str:
         })
 
     return _report({"error": f"unknown action: {action!r}"})
+
+
+def handle_pq_provenance(args: dict, session_id: str = "", **_) -> str:
+    node_id = (args.get("node_id") or "").strip()
+    wrapper, sealer = _engine()
+    graph = wrapper.graph
+
+    target_ids = [node_id] if node_id else list(graph.nodes.keys())
+    if node_id and node_id not in graph.nodes:
+        return _report({"error": f"node not found: {node_id!r}"})
+
+    verified, tampered, unsigned = [], [], []
+    for nid in target_ids:
+        node = graph.nodes[nid]
+        if nid not in sealer._records:
+            unsigned.append(nid)
+            continue
+        ok = sealer.verify(nid, _canonical_seal_message(node))
+        (verified if ok else tampered).append(nid)
+
+    result = {
+        "algorithm": sealer.ALGORITHM,
+        "merkle_roots": sealer.merkle_roots,
+        "audited": len(target_ids),
+        "verified": len(verified),
+        "tampered": tampered,
+        "unsigned": unsigned,
+        "provenance": "INTACT" if not tampered and not unsigned else "TAMPER_DETECTED",
+    }
+    if node_id:
+        result["node"] = sealer.describe(node_id)
+    return _report(result)

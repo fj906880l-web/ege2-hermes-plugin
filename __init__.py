@@ -16,6 +16,7 @@ _TOOLS = (
     ("ege2_evaluate_claim",   _t.EVALUATE_CLAIM_SCHEMA,   _t.handle_evaluate_claim,   "⚖️"),
     ("ege2_sycophancy_scan", _t.SYCOPHANCY_SCAN_SCHEMA,  _t.handle_sycophancy_scan,  "🛡️"),
     ("ege2_graph_query",      _t.GRAPH_QUERY_SCHEMA,      _t.handle_graph_query,      "⚛️"),
+    ("ege2_pq_provenance",    _t.PQ_PROVENANCE_SCHEMA,    _t.handle_pq_provenance,    "🔐"),
 )
 
 
