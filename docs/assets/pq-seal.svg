@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="380" viewBox="0 0 880 380" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect width="880" height="380" fill="#ffffff"/>
+  <text x="440" y="30" text-anchor="middle" font-size="19" font-weight="700" fill="#0f172a">Post-quantum tamper evidence</text>
+  <text x="440" y="50" text-anchor="middle" font-size="11.5" fill="#64748b">Every knowledge node is sealed with a quantum-resistant signature</text>
+
+  <!-- node -->
+  <rect x="24" y="120" width="170" height="86" rx="10" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="109" y="147" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Knowledge node</text>
+  <text x="109" y="165" text-anchor="middle" font-size="10" fill="#475569">claim, evidence tier,</text>
+  <text x="109" y="179" text-anchor="middle" font-size="10" fill="#475569">confidence, mechanism…</text>
+
+  <!-- sha3 -->
+  <rect x="240" y="135" width="150" height="56" rx="10" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="315" y="158" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">SHA-3 seal</text>
+  <text x="315" y="176" text-anchor="middle" font-size="10" fill="#334155">hash of the node</text>
+
+  <!-- lamport -->
+  <rect x="436" y="115" width="170" height="96" rx="10" fill="#f5f3ff" stroke="#8b5cf6"/>
+  <text x="521" y="141" text-anchor="middle" font-size="12" font-weight="700" fill="#6d28d9">Lamport signature</text>
+  <text x="521" y="159" text-anchor="middle" font-size="10" fill="#334155">one-time key,</text>
+  <text x="521" y="173" text-anchor="middle" font-size="10" fill="#334155">fresh for every node</text>
+  <text x="521" y="192" text-anchor="middle" font-size="9.5" fill="#7c3aed">hash-based → quantum-safe</text>
+
+  <!-- merkle -->
+  <rect x="652" y="135" width="150" height="56" rx="10" fill="#f0fdf4" stroke="#22c55e"/>
+  <text x="727" y="158" text-anchor="middle" font-size="12" font-weight="700" fill="#15803d">Merkle root</text>
+  <text x="727" y="176" text-anchor="middle" font-size="10" fill="#334155">certifies all keys</text>
+
+  <line x1="194" y1="163" x2="238" y2="163" stroke="#475569" stroke-width="1.6" marker-end="url(#arr2)"/>
+  <line x1="390" y1="163" x2="434" y2="163" stroke="#475569" stroke-width="1.6" marker-end="url(#arr2)"/>
+  <line x1="606" y1="163" x2="650" y2="163" stroke="#475569" stroke-width="1.6" marker-end="url(#arr2)"/>
+
+  <!-- audit -->
+  <rect x="240" y="270" width="562" height="76" rx="10" fill="#fff" stroke="#0f172a" stroke-dasharray="5 4"/>
+  <text x="521" y="296" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">ege2_pq_provenance — the audit tool</text>
+  <text x="521" y="316" text-anchor="middle" font-size="10.5" fill="#475569">re-hashes every node from its current state and checks the signature:</text>
+  <text x="521" y="332" text-anchor="middle" font-size="10.5" fill="#475569">"provenance": "INTACT"  — or the tampered node ids with "TAMPER_DETECTED"</text>
+  <line x1="521" y1="211" x2="521" y2="268" stroke="#475569" stroke-width="1.6" marker-end="url(#arr2)"/>
+
+  <text x="109" y="308" text-anchor="middle" font-size="10" fill="#64748b">Anyone edits a sealed</text>
+  <text x="109" y="322" text-anchor="middle" font-size="10" fill="#64748b">node afterward → the</text>
+  <text x="109" y="336" text-anchor="middle" font-size="10" fill="#64748b">audit catches it.</text>
+</svg>
